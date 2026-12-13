@@ -28,3 +28,11 @@ node tools/publish-capability-packs.mjs --packs STAGING_DIRECTORY
 ```
 
 The default is an offline preflight: no network or credential read. After review, append --publish to update only this owned repository using the configured GitHub credential. All local payloads are checked first. Existing published assets with a different digest are refused rather than overwritten. New versions need a new release tag, updated application locks, licenses and native evidence. No documents, videos, social assets or user profile files are included.
+
+## [PaddleOCR-VL-1.8](https://github.com/Natsummerance/tool-ReadMD/releases/tag/paddleocr-vl-1.8-r1)
+
+在更新后的 ReadMD V0.0.8 插件工坊搜索 PaddleOCR 安装，或导入离线包。打开「转换」并在「扫描识别」旁选择文本、表格或公式。保存前核对识别结果。插件可单独卸载。
+
+The universal stream-v2 pack shares one set of offline model weights across macOS arm64/x64, Windows x64 and Linux x64. ReadMD validates each file and runs a real OCR probe before installing. No system Python, model service or open port is required. See the [pinned inputs](builders/paddleocr/sources.json), [archive identity](builders/paddleocr/catalog-entry.json) and [file manifest](locks/paddleocr-1.8.0-r1-universal.lock.json). The older online catalog remains pinned to its own release.
+
+To rebuild, download the six pinned sources under their listed names into a fresh input directory. With Node 24 and bsdtar run `node builders/paddleocr/build.mjs INPUT_DIR OUTPUT_DIR` on an empty output directory. Compare the manifest and archive digests before publication. Compression versions may affect byte identity. A new digest requires a new release and an application lock update.

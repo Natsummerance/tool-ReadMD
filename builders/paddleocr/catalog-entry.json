@@ -1,0 +1,16 @@
+{
+  "id": "paddleocr",
+  "version": "1.8.0-r1",
+  "platform": "universal",
+  "name": "PaddleOCR-VL-1.8",
+  "format": "stream-v2",
+  "features": [
+    "ocr-vl"
+  ],
+  "downloadBytes": 1473628039,
+  "installedBytes": 1937028188,
+  "sha256": "9ccb6820280bdcfef0607d978a66ebd20fe121a1fdcc9e6c2ba7c862216e4b2b",
+  "manifestSha256": "9e13d5da98d5dc896f291f39a805fa825f7c3f9945d243295b65a56e03c04a71",
+  "url": "https://github.com/Natsummerance/tool-ReadMD/releases/download/paddleocr-vl-1.8-r1/readmd-paddleocr-1.8.0-r1-universal.readmd-pack",
+  "license": "Apache-2.0 / MIT / LLVM exception"
+}
