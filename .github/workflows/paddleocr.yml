@@ -1,0 +1,58 @@
+name: Verify and stage PaddleOCR
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.repository == 'Natsummerance/tool-ReadMD' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+      - name: Obtain locked upstream bytes and reproduce the offline package
+        run: |
+          set -euo pipefail
+          mkdir sources
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const sources = JSON.parse(fs.readFileSync('builders/paddleocr/sources.json'));
+          for (const [name,s] of Object.entries(sources)) {
+            if (!/^[a-zA-Z0-9_.-]+$/.test(name) || !['github.com','huggingface.co'].includes(new URL(s.url).host)) throw Error('Unexpected source');
+            console.log(name);
+            execFileSync('curl',['--retry','4','--retry-all-errors','--max-time','420','--proto','=https','--proto-redir','=https','-fsSL',s.url,'-o','sources/'+name]);
+          }
+          JS
+          node builders/paddleocr/build.mjs sources output > output.json
+          cat output.json
+      - name: Verify all payloads and stage on the designated draft only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const name='paddleocr-1.8.0-r1-universal.lock.json';
+          function payload(dir) {
+            const lock=JSON.parse(fs.readFileSync(dir+'/'+name));
+            for(const item of lock.files) delete item.compressedSize;
+            return lock;
+          }
+          assert.deepEqual(payload('output'),payload('locks'));
+          JS
+          id=$(gh api 'repos/{owner}/{repo}/releases?per_page=100' --jq '.[] | select(.tag_name=="paddleocr-vl-1.8-r1" and .draft and (.assets|length)==0) | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          for asset in output/*.readmd-pack output/*.lock.json output.json; do
+            digest=$(shasum -a 256 "$asset" | cut -d' ' -f1)
+            url="https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/$id/assets?name=$(basename "$asset")"
+            got=$(curl --fail -sS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' -X POST -T "$asset" "$url" | jq -r .digest)
+            test "$got" = "sha256:$digest"
+          done
